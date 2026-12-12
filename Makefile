@@ -5,7 +5,7 @@ APK := build/outputs/apk/debug/ten-is-time-debug.apk
 GRADLE_CHECK := testDebugUnitTest lintDebug
 APK_PUBLISHER_REPO ?= https://github.com/the-third-mountain/yhwh.git
 APK_PUBLISHER_SOURCE ?= $(if $(wildcard ../yhwh/bin/publish-yhwh-apk),$(abspath ../yhwh),$(CURDIR)/src/yhwh)
-APK_TOOLS_REPO ?= https://github.com/the-third-mountain/the-third-mountain.git
+APK_TOOLS_REPO ?= https://github.com/thedynamiclinker/the-third-mountain.git
 
 .PHONY: build check install uninstall device apk-publish publish-apk
 build:
