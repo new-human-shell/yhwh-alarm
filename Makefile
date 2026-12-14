@@ -45,3 +45,7 @@ publish-apk: apk-publish
 
 uninstall:
 	rm -f "$(DESTDIR)$(PREFIX)/bin/$(NAME)" "$(DESTDIR)$(PREFIX)/share/$(NAME)/$(NAME)-debug.apk"
+
+
+.PHONY: db
+db: ; @cat -- README.md
