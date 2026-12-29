@@ -165,6 +165,11 @@ def home():
     seed("home")
     tap(button("Add alarm", "home"))
     button("Save alarm", "editor")
+    shell("input", "keyevent", "BACK")
+    for page in ("World", "Stopwatch", "Timer", "Alarms"):
+        tap(button(page, "tabs"))
+        time.sleep(0.6)
+        capture("tool-" + page)
 
 
 def shade(snooze):
@@ -176,7 +181,17 @@ def shade(snooze):
     notification("Snooze 10 min" if snooze else "Stop", "notification" if snooze else "stop")
     verify(rows, snooze)
     if snooze:
-        notification("Cancel snooze", "snoozed")
+        # The countdown ticks every second, preventing uiautomator's idle wait.
+        # Verify the live action and tap its position on the fixed Pixel 6 test device.
+        def has_cancel():
+            data = shell("dumpsys", "notification", "--noredact")
+            return re.search(r'"Cancel snooze" -> PendingIntent.*' + re.escape(APP) + ' broadcastIntent', data)
+        wait("published Cancel snooze action", has_cancel)
+        shell("cmd", "statusbar", "expand-notifications")
+        time.sleep(1)
+        capture("snoozed")
+        w, h = map(int, re.findall(r"([0-9]+)x([0-9]+)", shell("wm", "size"))[-1])
+        shell("input", "tap", str(w * 29 // 100), str(h * 43 // 100))
         verify(rows, False)
 
 

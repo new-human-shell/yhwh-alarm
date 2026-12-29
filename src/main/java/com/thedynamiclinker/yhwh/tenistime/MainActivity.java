@@ -379,10 +379,9 @@ public final class MainActivity extends Activity {
 
     private void renderHome() {
         addClockHeader(true);
-        FrameLayout scene = new FrameLayout(this);
+        FrameLayout scene = new Horizon(this, cloudMode(), false);
         scene.setBackground(shape(CARD,0,28));
         scene.setClipToOutline(true);
-        scene.addView(new Horizon(this, cloudMode(), false), new FrameLayout.LayoutParams(MATCH,MATCH));
         LinearLayout info = column();
         info.setGravity(Gravity.CENTER_VERTICAL);
         info.setPadding(dp(21), dp(18), dp(12), dp(18));
@@ -390,7 +389,7 @@ public final class MainActivity extends Activity {
         nextTitle.setLetterSpacing(.11f);
         nextClock = label("", 47, CREAM, MEDIUM);
         nextClock.setLetterSpacing(-.045f);
-        nextClock.setSingleLine();
+        nextClock.setMaxLines(1);
         nextClock.setAutoSizeTextTypeUniformWithConfiguration(19,49,1,TypedValue.COMPLEX_UNIT_SP);
         nextClock.setGravity(Gravity.CENTER_VERTICAL);
         nextHint = label("", 15, CREAM, Typeface.DEFAULT);
@@ -857,7 +856,7 @@ public final class MainActivity extends Activity {
         clock.setLetterSpacing(-.055f);
         clock.setGravity(Gravity.CENTER);
         clock.setAutoSizeTextTypeUniformWithConfiguration(28,82,1,TypedValue.COMPLEX_UNIT_SP);
-        clock.setSingleLine();
+        clock.setMaxLines(1);
         ring.addView(clock,new LinearLayout.LayoutParams(MATCH,dp(compact ? 62 : 116)));
         if (!compact) {
             TextView date = label(DateFormat.format("EEEE, MMMM d",System.currentTimeMillis()).toString(),

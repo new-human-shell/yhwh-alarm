@@ -28,7 +28,7 @@ device: build
 	"$(ADB)" install -r "$(APK)"
 
 apk-publish:
-	@echo "Publish a version bump to master. LD signs and promotes the release automatically."
+	gh workflow run alarm-release.yml --repo thedynamiclinker/thedynamiclinker.com --ref master
 
 publish-apk: apk-publish
 
