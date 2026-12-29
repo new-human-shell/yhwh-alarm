@@ -12,12 +12,12 @@ import static org.junit.Assert.assertTrue;
 
 public final class AlarmTimeTest {
     @Test
-    public void acceptsZeroAndOtherClockValuesButNeverOne() {
+    public void acceptsEveryMinuteIncludingLiteralOne() {
         assertTrue(AlarmTime.isValid(0, 0));
         assertTrue(AlarmTime.isValid(2, 2));
         assertTrue(AlarmTime.isValid(23, 59));
-        assertFalse(AlarmTime.isValid(1, 0));
-        assertFalse(AlarmTime.isValid(5, 1));
+        assertTrue(AlarmTime.isValid(1, 0));
+        assertTrue(AlarmTime.isValid(5, 1));
         assertFalse(AlarmTime.isValid(24, 0));
         assertFalse(AlarmTime.isValid(10, 60));
         assertFalse(AlarmTime.isValid(-1, 0));

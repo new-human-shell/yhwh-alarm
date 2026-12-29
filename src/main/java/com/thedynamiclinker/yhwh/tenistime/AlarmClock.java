@@ -28,6 +28,7 @@ public final class AlarmClock {
             "Abe, 1 isn’t 10 in base 1. It’s just 1. I turned your damn alarms off.";
     public static final String MATH_CHANNEL = "yhwh";
     public static final String RING_CHANNEL = "alarms";
+    public static final String SNOOZE_CHANNEL = "snoozed_alarms";
 
     private static final String TAG = "TenIsTime";
     private static final String STORE = "alarms";
@@ -169,6 +170,38 @@ public final class AlarmClock {
         return store.getInt(SNOOZE_MINUTES, 10);
     }
 
+    /** The exact delivery registered with Android, including any earlier snooze. */
+    long nextAlarmAt() {
+        return isElarm() || !canSchedule() ? 0 : store.getLong(SCHEDULED_AT, 0);
+    }
+
+    long nextSnoozeAt() {
+        if (isElarm() || snoozeMinutes() <= 0 || !canSchedule()) return 0;
+        long now = System.currentTimeMillis();
+        long earliest = 0;
+        for (Alarm alarm : alarms()) {
+            if (alarm.enabled && alarm.snoozedUntil > now
+                    && (earliest == 0 || alarm.snoozedUntil < earliest)) {
+                earliest = alarm.snoozedUntil;
+            }
+        }
+        return earliest;
+    }
+
+    boolean cancelSnooze(int id, long until) {
+        if (until <= System.currentTimeMillis()) return false;
+        List<Alarm> saved = alarms();
+        for (int index = 0; index < saved.size(); index++) {
+            Alarm alarm = saved.get(index);
+            if (alarm.id != id || alarm.snoozedUntil != until) continue;
+            saved.set(index, alarm.withSnooze(0));
+            persist(saved, store.edit(), true);
+            context.sendBroadcast(new Intent(ACTION_RING_CHANGED).setPackage(context.getPackageName()));
+            return true;
+        }
+        return false;
+    }
+
     void setSnoozeMinutes(int minutes) {
         SharedPreferences.Editor editor = store.edit().putInt(SNOOZE_MINUTES, minutes);
         if (minutes == 0) clearSnoozes(editor);
@@ -177,7 +210,7 @@ public final class AlarmClock {
 
     boolean snooze(long occurrence) {
         int minutes = snoozeMinutes();
-        if (occurrence <= 0 || occurrence != ringingAt() || minutes == 0 || !canSchedule()) {
+        if (occurrence <= 0 || occurrence != ringingAt() || minutes <= 0 || !canSchedule()) {
             return false;
         }
         int id = RingService.ringingId();
@@ -218,6 +251,14 @@ public final class AlarmClock {
         return new AlarmNotifications(context).canNotify(RING_CHANNEL);
     }
 
+    boolean canHeadsUp() {
+        return new AlarmNotifications(context).canHeadsUp();
+    }
+
+    boolean canNotifySnooze() {
+        return new AlarmNotifications(context).canNotify(SNOOZE_CHANNEL);
+    }
+
     public boolean canUseFullScreenIntent() {
         return new AlarmNotifications(context).canUseFullScreenIntent();
     }
@@ -238,8 +279,14 @@ public final class AlarmClock {
         return isElarm() ? 0 : RingService.ringingAt();
     }
 
+    boolean dismiss(long occurrence) {
+        if (occurrence <= 0 || occurrence != ringingAt()) return false;
+        dismiss();
+        return true;
+    }
+
     public void dismiss() {
-        context.stopService(new Intent(context, RingService.class));
+        RingService.stopRinging(context);
         new AlarmNotifications(context).dismissAlarm();
     }
 
@@ -318,6 +365,12 @@ public final class AlarmClock {
             }
         }
         editor.putLong(SCHEDULED_AT, next).apply();
+        try {
+            new AlarmNotifications(context).syncSnoozes(alarms, next != 0 && snoozeMinutes() > 0);
+        } catch (SecurityException denied) {
+            // A notification permission change must never interrupt alarm delivery.
+            Log.w(TAG, "Could not refresh snoozed alarm notifications", denied);
+        }
         YhwhMessages.refresh(context, alarms, isElarm());
         return next != 0;
     }

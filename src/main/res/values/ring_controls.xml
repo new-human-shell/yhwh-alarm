@@ -1,0 +1,10 @@
+<resources>
+    <string name="volume_keys">Volume keys while ringing</string>
+    <string name="alert_title">Show Stop and Snooze</string>
+    <string name="alert_hint">Allow alarm notifications and pop-up alerts for quick controls while using your phone.</string>
+    <string name="full_screen_help">Allow full-screen alerts to stop or snooze without unlocking your phone.</string>
+    <string name="review_access">Review lock screen access</string>
+    <string name="quiet_alarm">Alarm volume is off</string>
+    <string name="quiet_help">Raise the alarm volume to hear it ring.</string>
+    <string name="adjust_volume">Adjust volume</string>
+</resources>

@@ -1,0 +1,56 @@
+name: Build YHWH Alarm
+on:
+  push:
+    branches: [master]
+    paths: ['src/main/**', 'build.gradle', 'gradle/**', 'settings.gradle', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      full_tests:
+        description: Run unit tests and lint without publishing
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: alarm-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Prepare the Android 36 toolchain
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          fi
+      - if: inputs.full_tests
+        run: ./gradlew testDebugUnitTest lintDebug
+      - if: ${{ !inputs.full_tests }}
+        run: ./gradlew assembleRelease --build-cache
+      - name: Verify the unsigned release for LD
+        if: ${{ !inputs.full_tests }}
+        run: |
+          set -euo pipefail
+          cp build/outputs/apk/release/ten-is-time-release-unsigned.apk alarm.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/aapt2" dump badging alarm.apk > badging
+          grep -F "package: name='com.thedynamiclinker.yhwh.tenistime.preview'" badging
+          grep -Fx "application-label:'YHWH Alarm'" badging
+          "$tools/zipalign" -c 4 alarm.apk
+          sha256sum alarm.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.full_tests }}
+        with:
+          name: alarm-android
+          path: alarm.apk
+          if-no-files-found: error
+          compression-level: 0

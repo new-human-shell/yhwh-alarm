@@ -12,8 +12,8 @@ final class AlarmTime {
     private AlarmTime() {}
 
     static boolean isValid(int hour, int minute) {
-        return hour >= 0 && hour < 24 && hour != 1
-                && minute >= 0 && minute < 60 && minute != 1;
+        return hour >= 0 && hour < 24
+                && minute >= 0 && minute < 60;
     }
 
     static long nextDelivery(int hour, int minute, long snoozedUntil, Instant after, ZoneId zone) {

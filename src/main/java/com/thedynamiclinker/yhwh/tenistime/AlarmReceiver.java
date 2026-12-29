@@ -5,11 +5,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.util.Log;
+import android.widget.Toast;
 
 public final class AlarmReceiver extends BroadcastReceiver {
     static final String ACTION_FIRE = "com.thedynamiclinker.yhwh.tenistime.FIRE";
     static final String ACTION_DISMISS = "com.thedynamiclinker.yhwh.tenistime.DISMISS";
     static final String ACTION_SNOOZE = "com.thedynamiclinker.yhwh.tenistime.SNOOZE";
+    static final String ACTION_CANCEL_SNOOZE = "com.thedynamiclinker.yhwh.tenistime.CANCEL_SNOOZE";
     static final String EXTRA_WHEN = "when";
 
     @Override
@@ -27,6 +29,7 @@ public final class AlarmReceiver extends BroadcastReceiver {
                 try {
                     context.startForegroundService(new Intent(context, RingService.class)
                             .putExtra(EXTRA_WHEN, when)
+                            .putExtra(RingService.EXTRA_SNOOZED, alarm.snoozedUntil == when)
                             .putExtra(RingService.EXTRA_ID, alarm.id)
                             .putExtra(RingService.EXTRA_HOUR, alarm.hour)
                             .putExtra(RingService.EXTRA_MINUTE, alarm.minute));
@@ -35,10 +38,18 @@ public final class AlarmReceiver extends BroadcastReceiver {
                     new AlarmNotifications(context).postPlaybackFallback(alarm);
                 }
             }
-        } else if (ACTION_DISMISS.equals(action)) {
-            alarmClock.dismiss();
-        } else if (ACTION_SNOOZE.equals(action)) {
-            alarmClock.snooze(intent.getLongExtra(EXTRA_WHEN, 0));
+        } else if (ACTION_CANCEL_SNOOZE.equals(action)) {
+            alarmClock.cancelSnooze(intent.getIntExtra(RingService.EXTRA_ID, 0),
+                    intent.getLongExtra(EXTRA_WHEN, 0));
+        } else if (ACTION_DISMISS.equals(action) || ACTION_SNOOZE.equals(action)) {
+            long when = intent.getLongExtra(EXTRA_WHEN, 0);
+            if (when <= 0 || when != alarmClock.ringingAt()
+                    || intent.getIntExtra(RingService.EXTRA_ID, 0) != RingService.ringingId()) return;
+            if (ACTION_DISMISS.equals(action)) {
+                alarmClock.dismiss(when);
+            } else if (!alarmClock.snooze(when)) {
+                Toast.makeText(context, R.string.snooze_failed, Toast.LENGTH_SHORT).show();
+            }
         } else if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             alarmClock.reschedule();
         } else if (Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)

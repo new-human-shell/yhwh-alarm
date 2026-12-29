@@ -4,9 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -14,6 +16,7 @@ import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.util.Log;
 import android.util.StateSet;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -39,13 +42,10 @@ import java.util.List;
 import java.util.Locale;
 
 final class WorldClockView extends LinearLayout {
-    private static final int CREAM = 0xfff8ebdc;
-    private static final int SAND = 0xffe7bb82;
-    private static final int MUTED = 0xffc6b09a;
-    private static final int CARD = 0xff1b1816;
-    private static final int BORDER = 0xff3e342c;
-    private static final int ACTIVE = 0xff30261d;
-    private static final Typeface SERIF = Typeface.create("serif", Typeface.NORMAL);
+    private static final int CREAM = 0xfffaf6f1;
+    private static final int MUTED = 0xffb3b6d1;
+    private static final int CARD = 0xff1b2035;
+    private static final int BORDER = 0xff30364f;
     private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private static final City LOCAL = new City("Your time", "", 0, 0);
     private static final List<City> CITIES = Arrays.asList(
@@ -79,6 +79,7 @@ final class WorldClockView extends LinearLayout {
             new City("Auckland", "Pacific/Auckland", 174.76f, -36.85f));
 
     private final DateTimeFormatter date = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault());
+    private final int accent;
     private final SharedPreferences preferences;
     private final ArrayList<CityRow> rows = new ArrayList<>();
     private final TextView heading;
@@ -88,36 +89,45 @@ final class WorldClockView extends LinearLayout {
     private final Runnable tick = this::updateClock;
     private City selected;
 
-    WorldClockView(Context context) {
+    WorldClockView(MainActivity context) {
         super(context);
+        accent = context.accentColor();
         setOrientation(VERTICAL);
         setLayoutDirection(LAYOUT_DIRECTION_LTR);
         preferences = context.getSharedPreferences("world_clock", Context.MODE_PRIVATE);
         String zone = preferences.getString("selected_zone", ZoneId.systemDefault().getId());
         selected = CITIES.stream().filter(city -> city.zone().equals(zone)).findFirst().orElse(LOCAL);
 
-        map = new MapView(context);
-        add(map, 0);
+        TextView title = text(context.getString(R.string.world_tab), 32, CREAM, MEDIUM);
+        if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+        add(title, 0);
 
-        TextView mapHint = text(context.getString(R.string.world_map_hint), 12, MUTED, null);
+        map = new MapView(context);
+        add(map, 16);
+        TextView mapHint = text(context.getString(R.string.world_map_hint), 13, MUTED, null);
+        mapHint.setPadding(dp(4), 0, dp(4), 0);
         add(mapHint, 8);
 
         LinearLayout selectedCard = column();
-        selectedCard.setPadding(dp(16), dp(14), dp(16), dp(16));
-        selectedCard.setBackground(shape(CARD, BORDER, 16));
-        heading = text("", 20, CREAM, MEDIUM);
+        selectedCard.setPadding(dp(20), dp(16), dp(20), dp(18));
+        selectedCard.setBackground(shape(CARD, BORDER, 22));
+        heading = text("", 18, CREAM, MEDIUM);
         if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
         selectedCard.addView(heading);
-        notation = text("", 36, SAND, SERIF);
-        selectedCard.addView(notation);
-        detail = text("", 15, CREAM, null);
+        notation = text("", 40, accent, MEDIUM);
+        notation.setGravity(Gravity.CENTER_VERTICAL);
+        notation.setMaxLines(1);
+        notation.setAutoSizeTextTypeUniformWithConfiguration(16, 40, 1, TypedValue.COMPLEX_UNIT_SP);
+        selectedCard.addView(notation, new LayoutParams(LayoutParams.MATCH_PARENT, dp(60)));
+        detail = text("", 15, MUTED, null);
         selectedCard.addView(detail);
         add(selectedCard, 16);
 
         TextView legend = text(context.getString(R.string.world_base_hint), 13, MUTED, null);
+        legend.setPadding(dp(4), 0, dp(4), 0);
         add(legend, 8);
 
-        TextView citiesHeading = text(context.getString(R.string.world_cities), 18, CREAM, MEDIUM);
+        TextView citiesHeading = text(context.getString(R.string.world_cities), 20, CREAM, MEDIUM);
         if (Build.VERSION.SDK_INT >= 28) citiesHeading.setAccessibilityHeading(true);
         add(citiesHeading, 20);
         addCity(LOCAL);
@@ -190,18 +200,19 @@ final class WorldClockView extends LinearLayout {
     private void addCity(City city) {
         LinearLayout row = new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(12), dp(8), dp(12), dp(8));
-        row.setMinimumHeight(dp(64));
+        row.setPadding(dp(18), dp(12), dp(18), dp(12));
+        row.setMinimumHeight(dp(76));
         row.setFocusable(true);
         row.setOnClickListener(view -> select(city));
         StateListDrawable background = new StateListDrawable();
-        background.addState(new int[] { android.R.attr.state_selected }, shape(ACTIVE, SAND, 12));
-        background.addState(StateSet.WILD_CARD, shape(CARD, BORDER, 12));
-        row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x32e7bb82), background, null));
+        int tint = (accent & 0x00ffffff) | 0x18000000;
+        background.addState(new int[] { android.R.attr.state_selected }, shape(tint, accent, 22));
+        background.addState(StateSet.WILD_CARD, shape(CARD, BORDER, 22));
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(tint), background, null));
 
         LinearLayout place = column();
-        TextView name = text(cityName(city), 15, CREAM, MEDIUM);
-        TextView offset = text("", 12, MUTED, null);
+        TextView name = text(cityName(city), 17, CREAM, MEDIUM);
+        TextView offset = text("", 13, MUTED, null);
         place.addView(name);
         place.addView(offset);
         row.addView(place, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
@@ -209,15 +220,15 @@ final class WorldClockView extends LinearLayout {
         LinearLayout clocks = column();
         clocks.setGravity(Gravity.END);
         clocks.setPadding(dp(6), 0, 0, 0);
-        TextView clock = text("", 15, CREAM, MEDIUM);
-        TextView baseTime = text("", 14, SAND, null);
+        TextView clock = text("", 21, CREAM, MEDIUM);
+        TextView baseTime = text("", 14, accent, null);
         clocks.addView(clock);
         clocks.addView(baseTime);
         row.addView(clocks);
         place.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         clocks.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         rows.add(new CityRow(city, row, clock, baseTime, offset));
-        add(row, 6);
+        add(row, 8);
     }
 
     private void add(View view, int topMargin) {
@@ -237,6 +248,7 @@ final class WorldClockView extends LinearLayout {
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
+        view.setFontFeatureSettings("tnum");
         if (typeface != null) view.setTypeface(typeface);
         return view;
     }
@@ -268,6 +280,7 @@ final class WorldClockView extends LinearLayout {
         private final Path land = new Path();
         private final List<float[]> coastlines;
         private final int touchSlop;
+        private LinearGradient ocean;
         private City pressed;
         private float downX;
         private float downY;
@@ -286,7 +299,8 @@ final class WorldClockView extends LinearLayout {
         }
 
         @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-            int edge = dp(8);
+            int edge = dp(10);
+            ocean = new LinearGradient(0, 0, width, height, 0xff232b49, 0xff151a30, Shader.TileMode.CLAMP);
             frame.set(dp(1), dp(1), width - dp(1), height - dp(1));
             projection.set(edge, edge, width - edge, height - edge);
             land.reset();
@@ -303,23 +317,24 @@ final class WorldClockView extends LinearLayout {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xff211c18);
-            canvas.drawRoundRect(frame, dp(15), dp(15), paint);
+            paint.setShader(ocean);
+            canvas.drawRoundRect(frame, dp(22), dp(22), paint);
+            paint.setShader(null);
 
             canvas.save();
             canvas.clipRect(projection);
             paint.setStrokeWidth(dp(1));
-            paint.setColor(0xff3d332b);
+            paint.setColor(0x18b3b6d1);
             for (int lon = -150; lon <= 150; lon += 30) {
                 canvas.drawLine(x(lon), projection.top, x(lon), projection.bottom, paint);
             }
             for (int lat = -60; lat <= 60; lat += 30) {
                 canvas.drawLine(projection.left, y(lat), projection.right, y(lat), paint);
             }
-            paint.setColor(0xff4f4537);
+            paint.setColor(0xff424e77);
             canvas.drawPath(land, paint);
             paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(0xff72614c);
+            paint.setColor(0xff65739e);
             paint.setStrokeWidth(dp(1) * 0.6f);
             canvas.drawPath(land, paint);
 
@@ -330,22 +345,27 @@ final class WorldClockView extends LinearLayout {
             paint.setStyle(Paint.Style.STROKE);
             paint.setColor(BORDER);
             paint.setStrokeWidth(dp(1));
-            canvas.drawRoundRect(frame, dp(15), dp(15), paint);
+            canvas.drawRoundRect(frame, dp(22), dp(22), paint);
         }
 
         private void dot(Canvas canvas, City city, boolean active) {
             float x = x(city.longitude());
             float y = y(city.latitude());
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xff211c18);
-            canvas.drawCircle(x, y, dp(active ? 6 : 3.5f), paint);
-            paint.setColor(active ? CREAM : SAND);
-            canvas.drawCircle(x, y, dp(active ? 4 : 2), paint);
+            if (active) {
+                paint.setColor(accent);
+                paint.setAlpha(70);
+                canvas.drawCircle(x, y, dp(12), paint);
+            }
+            paint.setColor(0xff101322);
+            canvas.drawCircle(x, y, dp(active ? 7 : 3.5f), paint);
+            paint.setColor(active ? CREAM : accent);
+            canvas.drawCircle(x, y, dp(active ? 4.5f : 2.25f), paint);
             if (active) {
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(SAND);
-                paint.setStrokeWidth(dp(1));
-                canvas.drawCircle(x, y, dp(7), paint);
+                paint.setColor(accent);
+                paint.setStrokeWidth(dp(2));
+                canvas.drawCircle(x, y, dp(8), paint);
             }
         }
 
@@ -359,7 +379,7 @@ final class WorldClockView extends LinearLayout {
 
         private City nearest(float x, float y) {
             City nearest = null;
-            double distance = dp(20);
+            double distance = dp(24);
             for (City city : CITIES) {
                 double candidate = Math.hypot(x - x(city.longitude()), y - y(city.latitude()));
                 if (candidate < distance) {

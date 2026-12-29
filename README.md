@@ -1,14 +1,30 @@
-# Ten Is Time
+# YHWH Alarm · Ten Is Time
 
-Open **YHWH Alarm** from the Android launcher. Inside, Ten Is Time is stuck on
-ten. Choose an hour base and a minute base. For example, `10` in base 5 and
-`10` in base 17 mean **05:17**. Choose
-literal zero for midnight or an exact hour. Alarms repeat daily in local time.
-Tap an alarm to edit or delete it, or use its switch to turn it on or off.
-An alarm for a local time skipped by daylight saving returns the next day.
-When the clock repeats an hour, the alarm uses the first occurrence.
+Open **Alarms** to see the next ring and how much time is left. Tap **Add alarm**
+to pick a local time. The standard Android picker respects your 12/24-hour
+setting. Choose **Hour base** or **Minute base** to spell a time in tens.
+For example, ten in base 5 and ten in base 17 give 05:17. Zero and one
+are literal. Tap a time to edit or delete it. The switch controls daily repeats.
 
-Open the clock menu for **World clock**, **Stopwatch**, **Timer**, and Settings.
+Alarms use local time, skip nonexistent times during daylight saving and
+ring only once during a repeated hour. Open **Settings** to adjust the alarm
+volume, the snooze interval, and the volume keys. While the alarm screen is
+visible, volume keys snooze by default. You can assign them to Stop or volume
+instead. Turn off snoozing to use them for volume. A ring stops after five
+minutes if nobody answers it.
+
+**Stop** ends the current ring. **Snooze** adds a single later ring and leaves
+a quiet notification with **Cancel snooze**. Both actions are available from
+the alarm screen and the ringing notification when allowed by Android. Allow
+pop-up alerts, notifications and full-screen alarm access for quick controls
+on a locked phone. If Android asks, allow exact alarms. After a force-stop,
+reopen the app to restore scheduling.
+
+Alarm 2 runs alongside the original local-key app. Existing alarms belong
+to that original installation. Set and test your wake time in the new app
+before switching off the old one.
+
+Use the bottom bar for **World**, **Stopwatch** and **Timer**.
 
 **World clock** shows an offline world map and city times. Each `10` uses
 its own base for that hour or minute, with literal 0 and 1 where a valid base
@@ -21,18 +37,6 @@ the changing base. Timer completion uses its own Android notification.
 Turn on **Settings → Elarm** for the sound of sheer silence. Confirm the
 warning to silence the app and suspend alarm delivery. Turn Elarm back off to
 resume your enabled alarms.
-
-Set **Settings → Mo Sleep** to pick a snooze duration or turn snooze off.
-The default is 10 minutes. Tap **Mo Sleep** on the ringing screen or in the
-alarm notification to snooze that occurrence.
-
-Allow notifications to see, snooze, and dismiss alarms from Android's notification
-shade and to hear from YHWH when you correct his math. If Android asks for
-precise alarm access, allow it to schedule the alarm. Android controls
-lock-screen presentation through its full-screen notification setting.
-Alarm audio stops after five minutes if nobody dismisses it.
-After Android force-stops the app, open it again to restore scheduling.
-See [Android's exact alarm documentation](https://developer.android.com/develop/background-work/services/alarms).
 
 Under **Settings → Appearance**, **שדי · Ember** is the default and **שי · Cloud**
 is the cooler palette. The alarm list keeps normal times alongside their bases.
@@ -52,9 +56,8 @@ Use `make install` to install the APK to `~/.local/share` and add the
 APK on an adb-connected Android 8.0 or newer device. Use `make uninstall`
 to remove the host command and its APK.
 
-Run `make apk-publish` (or `make publish-apk`) to build and publish the debug
-APK to the YHWH Android download page. Authenticate Wrangler to the site's
-Cloudflare account first. The target uses sibling `yhwh` and `the-third-mountain`
-checkouts or clones them into `src/`. Set `APK_PUBLISHER_SOURCE` to use another
-`yhwh` checkout. Publish with the same Android debug signing key so
-existing dogfood installs can update in place.
+For a release, increase versionCode and versionName in build.gradle and push
+to master. Build YHWH Alarm packages the Android release. The LD website
+publisher signs the verified APK and serves it at /yhwh/android/alarm.apk.
+The old local-key channel at /yhwh/android/yhwh-alarm.apk is separate.
+Run the full_tests workflow option or the emulator workflow for diagnostics.

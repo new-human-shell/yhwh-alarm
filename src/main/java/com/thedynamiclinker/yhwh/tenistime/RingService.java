@@ -1,6 +1,7 @@
 package com.thedynamiclinker.yhwh.tenistime;
 
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
@@ -20,6 +21,7 @@ public final class RingService extends Service {
     static final String EXTRA_ID = "id";
     static final String EXTRA_HOUR = "hour";
     static final String EXTRA_MINUTE = "minute";
+    static final String EXTRA_SNOOZED = "snoozed";
 
     private static final long MAX_RING_MILLIS = 5 * 60_000;
     private static final long TONE_INTERVAL_MILLIS = 1_500;
@@ -41,6 +43,12 @@ public final class RingService extends Service {
         return ringingAt;
     }
 
+    static void stopRinging(Context context) {
+        // Invalidate action buttons immediately, before Android dispatches onDestroy.
+        ringingAt = 0;
+        context.stopService(new Intent(context, RingService.class));
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         AlarmClock clock = new AlarmClock(this);
@@ -56,7 +64,9 @@ public final class RingService extends Service {
 
         AlarmNotifications notifications = new AlarmNotifications(this);
         try {
-            startForeground(AlarmNotifications.RING_ID, notifications.ringing(alarm, when, clock.snoozeMinutes() > 0));
+            startForeground(AlarmNotifications.RING_ID, notifications.ringing(alarm.id, when,
+                    intent.getBooleanExtra(EXTRA_SNOOZED, false),
+                    clock.canSchedule() ? clock.snoozeMinutes() : 0));
         } catch (IllegalStateException | SecurityException exception) {
             Log.e("TenIsTime", "Android blocked foreground alarm playback", exception);
             notifications.postPlaybackFallback(alarm);

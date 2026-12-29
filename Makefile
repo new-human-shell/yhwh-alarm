@@ -3,9 +3,6 @@ ADB ?= adb
 NAME := yhwh-alarm
 APK := build/outputs/apk/debug/ten-is-time-debug.apk
 GRADLE_CHECK := testDebugUnitTest lintDebug
-APK_PUBLISHER_REPO ?= https://github.com/the-third-mountain/yhwh.git
-APK_PUBLISHER_SOURCE ?= $(if $(wildcard ../yhwh/bin/publish-yhwh-apk),$(abspath ../yhwh),$(CURDIR)/src/yhwh)
-APK_TOOLS_REPO ?= https://github.com/thedynamiclinker/the-third-mountain.git
 
 .PHONY: build check install uninstall device apk-publish publish-apk
 build:
@@ -30,16 +27,8 @@ install: build
 device: build
 	"$(ADB)" install -r "$(APK)"
 
-apk-publish: build
-	@if test ! -d "$(APK_PUBLISHER_SOURCE)" && test "$(APK_PUBLISHER_SOURCE)" = "$(CURDIR)/src/yhwh"; then \
-		mkdir -p src && git clone --depth 1 --branch master -- "$(APK_PUBLISHER_REPO)" "$(APK_PUBLISHER_SOURCE)"; \
-	fi
-	@test -x "$(APK_PUBLISHER_SOURCE)/bin/publish-yhwh-apk" \
-		|| { echo 'Set APK_PUBLISHER_SOURCE to a yhwh checkout with bin/publish-yhwh-apk.' >&2; exit 1; }
-	@if test "$(APK_PUBLISHER_SOURCE)" = "$(CURDIR)/src/yhwh" && test ! -e src/the-third-mountain; then \
-		git clone --depth 1 --branch master -- "$(APK_TOOLS_REPO)" src/the-third-mountain; \
-	fi
-	"$(APK_PUBLISHER_SOURCE)/bin/publish-yhwh-apk" alarm "$(APK)"
+apk-publish:
+	@echo "Publish a version bump to master. LD signs and promotes the release automatically."
 
 publish-apk: apk-publish
 

@@ -1,15 +1,18 @@
 package com.thedynamiclinker.yhwh.tenistime;
 
 import android.app.AlertDialog;
-import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -24,13 +27,14 @@ import java.util.List;
 import java.util.Locale;
 
 final class TimeTools {
-    private static final int INK = 0xff11100f, CARD = 0xff1b1816, BORDER = 0xff3e342c;
-    private static final int CREAM = 0xfff8ebdc, MUTED = 0xffc6b09a, SAND = 0xffe7bb82;
+    private static final int INK = 0xff101322, CARD = 0xff1b2035, BORDER = 0xff30364f;
+    private static final int CREAM = 0xfffaf6f1, MUTED = 0xffb3b6d1;
+    private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT;
     private static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
     private static final long[] MULTIPLIERS = { 1000, 60_000, 3_600_000, 10 };
 
-    private final Context context;
+    private final MainActivity context;
     private final TimerAlarm timer;
     private final StopwatchClock stopwatch;
     private final Runnable exactSettings;
@@ -42,8 +46,9 @@ final class TimeTools {
     private AlertDialog durationDialog;
     private boolean visible;
     private long interval;
+    private long countdownSpan;
 
-    TimeTools(Context context, Runnable exactSettings, Runnable notificationSettings) {
+    TimeTools(MainActivity context, Runnable exactSettings, Runnable notificationSettings) {
         this.context = context;
         this.exactSettings = exactSettings;
         this.notificationSettings = notificationSettings;
@@ -82,7 +87,7 @@ final class TimeTools {
     }
 
     void showTimer(LinearLayout content) {
-        Readout readout = new Readout(content, R.string.timer_remaining);
+        Readout readout = new Readout(content, R.string.timer_name, R.string.timer_remaining);
         Button choose = button(R.string.timer_change, false, null);
         Button main = button(R.string.time_start, true, () -> {
             if (timer.snapshot().stage() == TimerAlarm.Stage.RUNNING) timer.pause();
@@ -90,7 +95,9 @@ final class TimeTools {
             refresh();
         });
         Button add = button(R.string.timer_add_ten, false, () -> {
+            long remaining = timer.snapshot().remaining();
             timer.addTen();
+            countdownSpan += Math.min(10_000L, TimerAlarm.MAX_MILLIS - remaining);
             refresh();
         });
         Button reset = button(R.string.time_reset, false, () -> {
@@ -123,6 +130,9 @@ final class TimeTools {
                 case PAUSED -> R.string.timer_paused;
                 case FINISHED -> R.string.timer_finished;
             });
+            if (!running && !paused || countdownSpan == 0) {
+                countdownSpan = Math.max(state.duration(), state.remaining());
+            }
             readout.setTime(state.remaining(), false);
             main.setText(running ? R.string.time_pause : paused ? R.string.time_resume : R.string.time_start);
             choose.setVisibility(running || paused ? View.GONE : View.VISIBLE);
@@ -134,7 +144,7 @@ final class TimeTools {
     }
 
     void showStopwatch(LinearLayout content) {
-        Readout readout = new Readout(content, R.string.stopwatch_elapsed);
+        Readout readout = new Readout(content, R.string.stopwatch_name, R.string.stopwatch_elapsed);
         LinearLayout laps = new LinearLayout(context);
         laps.setOrientation(LinearLayout.VERTICAL);
 
@@ -174,19 +184,35 @@ final class TimeTools {
         rows.removeAllViews();
         List<Long> recorded = stopwatch.laps();
         if (recorded.isEmpty()) return;
-        rows.addView(label(context.getString(R.string.stopwatch_laps), 18, CREAM, Typeface.DEFAULT_BOLD), top(0));
+        rows.addView(label(context.getString(R.string.stopwatch_laps), 20, CREAM, MEDIUM), top(0));
         int count = recorded.size();
+        NumberFormat lapNumber = NumberFormat.getIntegerInstance(locale());
         for (int i = count - 1; i >= 0; i--) {
             long end = recorded.get(i);
             long split = end - (i == 0 ? 0 : recorded.get(i - 1));
             String splitTime = TimeDisplay.clock(split, true, locale());
             String totalTime = TimeDisplay.clock(end, true, locale());
-            TextView lap = label(context.getString(R.string.stopwatch_lap_row, i + 1, splitTime, totalTime),
-                    15, MUTED, Typeface.MONOSPACE);
+            LinearLayout lap = new LinearLayout(context);
+            lap.setGravity(Gravity.CENTER_VERTICAL);
+            lap.setPadding(dp(16), dp(14), dp(16), dp(14));
+            lap.setBackground(shape(CARD, BORDER, 22));
             lap.setContentDescription(context.getString(R.string.stopwatch_lap_accessible, i + 1, splitTime, totalTime));
-            lap.setPadding(dp(12), dp(10), dp(12), dp(10));
-            lap.setBackground(shape(CARD, BORDER, 10));
-            rows.addView(lap, top(6));
+            TextView number = label(lapNumber.format(i + 1), 16, context.accentColor(), MEDIUM);
+            number.setMinWidth(dp(34));
+            number.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            lap.addView(number);
+            TextView splitLabel = label(splitTime, 16, CREAM, MEDIUM);
+            TextView totalLabel = label(totalTime, 16, MUTED, Typeface.DEFAULT);
+            totalLabel.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            splitLabel.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            for (TextView time : new TextView[]{splitLabel, totalLabel}) {
+                time.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                time.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+                time.setMaxLines(1);
+                time.setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, TypedValue.COMPLEX_UNIT_SP);
+                lap.addView(time, new LinearLayout.LayoutParams(0, dp(32), 1));
+            }
+            rows.addView(lap, top(8));
         }
     }
 
@@ -201,8 +227,14 @@ final class TimeTools {
         LinearLayout form = new LinearLayout(context);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(22), dp(12), dp(22), 0);
-        form.addView(label(context.getString(R.string.timer_base_prompt), 18, CREAM, Typeface.DEFAULT_BOLD), top(0));
+        form.addView(label(context.getString(R.string.timer_base_prompt), 18, CREAM, MEDIUM), top(0));
         EditText input = new EditText(context);
+        input.setTextColor(CREAM);
+        input.setTextSize(28);
+        input.setTypeface(MEDIUM);
+        input.setFontFeatureSettings("tnum");
+        input.setMinHeight(dp(56));
+        input.setBackgroundTintList(ColorStateList.valueOf(context.accentColor()));
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setFilters(new InputFilter[] { new InputFilter.LengthFilter(8) });
@@ -212,6 +244,8 @@ final class TimeTools {
         input.selectAll();
         form.addView(input, top(8));
         Spinner units = new Spinner(context);
+        units.setMinimumHeight(dp(48));
+        units.setPopupBackgroundDrawable(shape(CARD, BORDER, 22));
         units.setContentDescription(context.getString(R.string.timer_unit));
         ArrayAdapter<CharSequence> options = ArrayAdapter.createFromResource(context,
                 R.array.timer_units, android.R.layout.simple_spinner_item);
@@ -227,6 +261,9 @@ final class TimeTools {
             if (durationDialog == dismissed) durationDialog = null;
         });
         dialog.show();
+        dialog.getWindow().setBackgroundDrawable(shape(CARD, BORDER, 22));
+        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(MUTED);
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(context.accentColor());
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             long base;
             try { base = Long.parseLong(input.getText().toString()); }
@@ -242,36 +279,94 @@ final class TimeTools {
         });
     }
 
+    /** A lap around the dial is one stopwatch minute or one complete countdown. */
+    private final class Dial extends TextView {
+        private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int accent;
+        private float sweep;
+
+        Dial(MainActivity activity) {
+            super(activity);
+            accent = activity.accentColor();
+            pen.setStrokeCap(Paint.Cap.ROUND);
+            setTextColor(CREAM);
+            setGravity(Gravity.CENTER);
+            setTypeface(MEDIUM);
+            setFontFeatureSettings("tnum");
+            setIncludeFontPadding(false);
+            setMaxLines(1);
+            setPadding(dp(22), 0, dp(22), 0);
+            setAutoSizeTextTypeUniformWithConfiguration(22, 64, 1, TypedValue.COMPLEX_UNIT_SP);
+        }
+
+        void show(long value, float progress) {
+            String digits = value >= 2 ? "10" : Long.toString(value);
+            if (!digits.contentEquals(getText())) setText(digits);
+            sweep = 360f * progress;
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float x = getWidth() * .5f, y = getHeight() * .5f;
+            float r = Math.min(x, y) - dp(5);
+            pen.setStyle(Paint.Style.STROKE);
+            pen.setStrokeWidth(dp(5));
+            pen.setColor(BORDER);
+            canvas.drawCircle(x, y, r, pen);
+            pen.setColor(accent);
+            canvas.drawArc(x - r, y - r, x + r, y + r, -90, sweep, false, pen);
+            canvas.save();
+            pen.setStrokeWidth(dp(2));
+            pen.setColor(MUTED);
+            for (int i = 0; i < 12; i++) {
+                canvas.drawLine(x, y - r + dp(10), x, y - r + dp(14), pen);
+                canvas.rotate(30, x, y);
+            }
+            canvas.restore();
+            super.onDraw(canvas);
+        }
+    }
+
     private final class Readout {
         final TextView caption;
-        final TextView numeral;
+        final Dial numeral;
         final TextView base;
         final TextView conventional;
         final NumberFormat baseFormat = NumberFormat.getIntegerInstance(locale());
 
-        Readout(LinearLayout parent, int initialCaption) {
+        Readout(LinearLayout parent, int title, int initialCaption) {
+            TextView heading = label(context.getString(title), 32, CREAM, MEDIUM);
+            if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+            parent.addView(heading, top(12));
             LinearLayout card = new LinearLayout(context);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setGravity(Gravity.CENTER_HORIZONTAL);
-            card.setPadding(dp(16), dp(20), dp(16), dp(20));
-            card.setBackground(shape(CARD, BORDER, 24));
-            caption = label(context.getString(initialCaption), 16, MUTED, Typeface.DEFAULT);
-            numeral = label("", 76, CREAM, Typeface.SERIF);
-            base = label("", 16, SAND, Typeface.DEFAULT_BOLD);
-            conventional = label("", 28, CREAM, Typeface.MONOSPACE);
+            card.setPadding(dp(16), dp(18), dp(16), dp(18));
+            card.setBackground(shape(CARD, BORDER, 22));
+            caption = label(context.getString(initialCaption), 15, MUTED, MEDIUM);
+            caption.setGravity(Gravity.CENTER);
+            numeral = new Dial(context);
+            base = label("", 15, MUTED, Typeface.DEFAULT);
+            base.setGravity(Gravity.CENTER);
+            conventional = label("", 38, context.accentColor(), MEDIUM);
             conventional.setGravity(Gravity.CENTER);
             conventional.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            card.addView(caption);
-            card.addView(numeral);
-            card.addView(base);
-            card.addView(conventional, top(12));
+            conventional.setMaxLines(1);
+            conventional.setAutoSizeTextTypeUniformWithConfiguration(14, 38, 1, TypedValue.COMPLEX_UNIT_SP);
+            card.addView(caption, top(0));
+            LinearLayout.LayoutParams dial = new LinearLayout.LayoutParams(dp(148), dp(148));
+            dial.topMargin = dp(12);
+            card.addView(numeral, dial);
+            card.addView(base, top(10));
+            card.addView(conventional, new LinearLayout.LayoutParams(MATCH, dp(56)));
             parent.addView(card, top(16));
         }
 
         void setTime(long milliseconds, boolean stopwatch) {
             TimeDisplay.Base mark = stopwatch ? TimeDisplay.stopwatchBase(milliseconds)
                     : TimeDisplay.countdownBase(milliseconds);
-            numeral.setText(mark.value() >= 2 ? "10" : Long.toString(mark.value()));
+            numeral.show(mark.value(), stopwatch ? (milliseconds % 60_000L) / 60_000f
+                    : milliseconds / (float) countdownSpan);
             if (mark.value() < 2) base.setText(R.string.time_literal);
             else base.setText(context.getString(R.string.time_base_line,
                     baseFormat.format(mark.value()), context.getString(switch (mark.unit()) {
@@ -288,16 +383,17 @@ final class TimeTools {
         Button button = new Button(context);
         button.setAllCaps(false);
         button.setText(caption);
-        button.setTypeface(Typeface.DEFAULT_BOLD);
-        button.setTextSize(15);
+        button.setTypeface(MEDIUM);
+        button.setTextSize(primary ? 18 : 16);
         button.setTextColor(new ColorStateList(new int[][] { {-android.R.attr.state_enabled}, {} },
-                new int[] { MUTED, primary ? INK : CREAM }));
-        button.setMinHeight(dp(50));
-        button.setMinimumHeight(dp(50));
+                new int[] { 0xff858ba8, primary ? INK : CREAM }));
+        button.setMinHeight(dp(primary ? 56 : 52));
+        button.setMinimumHeight(dp(primary ? 56 : 52));
         button.setPadding(dp(10), dp(8), dp(10), dp(8));
         button.setStateListAnimator(null);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x30e7bb82),
-                shape(primary ? SAND : CARD, primary ? SAND : BORDER, 14), null));
+        int accent = context.accentColor();
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x22101322 : 0x22ffffff),
+                shape(primary ? accent : CARD, primary ? accent : BORDER, 22), null));
         if (action != null) button.setOnClickListener(view -> action.run());
         return button;
     }
@@ -307,8 +403,7 @@ final class TimeTools {
         row.setGravity(Gravity.CENTER);
         for (Button button : buttons) {
             LinearLayout.LayoutParams slot = new LinearLayout.LayoutParams(0, WRAP, 1);
-            slot.setMarginStart(dp(3));
-            slot.setMarginEnd(dp(3));
+            if (button == buttons[buttons.length - 1]) slot.setMarginStart(dp(8));
             row.addView(button, slot);
         }
         return row;
@@ -328,6 +423,7 @@ final class TimeTools {
         view.setTextSize(size);
         view.setTextColor(color);
         view.setTypeface(face);
+        view.setFontFeatureSettings("tnum");
         return view;
     }
 

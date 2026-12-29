@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.TenIsTime.Base" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#11100F</item>
-        <item name="android:colorAccent">#E7BB82</item>
-        <item name="android:colorButtonNormal">#2A241F</item>
-        <item name="android:colorBackground">#1E1916</item>
-        <item name="android:textColorPrimary">#F8EBDC</item>
-        <item name="android:textColorSecondary">#C6B09A</item>
-        <item name="android:statusBarColor">#11100F</item>
-        <item name="android:navigationBarColor">#11100F</item>
+        <item name="android:windowBackground">#101322</item>
+        <item name="android:colorAccent">#FFB477</item>
+        <item name="android:colorButtonNormal">#30364F</item>
+        <item name="android:colorBackground">#1B2035</item>
+        <item name="android:textColorPrimary">#FAF6F1</item>
+        <item name="android:textColorSecondary">#B3B6D1</item>
+        <item name="android:statusBarColor">#101322</item>
+        <item name="android:navigationBarColor">#101322</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="Theme.TenIsTime" parent="Theme.TenIsTime.Base"/>
 
     <string name="app_name">YHWH Alarm</string>
-    <string name="brand">TEN IS TIME</string>
+    <string name="brand">Ten Is Time</string>
     <string name="mode_shaddai">שדי</string>
     <string name="mode_shi">שי</string>
     <string name="premise">What’s 10 in base 10?</string>
@@ -38,7 +38,7 @@
     <string name="elarm_active">Alarms are silent.</string>
     <string name="enable_elarm">Enable Elarm</string>
     <string name="elarm_warning" tools:ignore="Typos">Warning: Alarm in this mode may not be audible.\n\n“… and after the fire a sound of sheer silence.”\n— 1 Kings 19:12 (NRSVue)\n\nqol demamah daqqah\nקוֹל דְּמָמָה דַקָּה\n\nIn “still small voice,” “small” describes “voice.” The feminine daqqah (“fine” or “thin”) agrees with demamah (“silence”). Qol (“sound” or “voice”) is masculine and would take daq. Elarm gives you the sound of sheer silence.</string>
-    <string name="mo_sleep">Mo Sleep</string>
+    <string name="mo_sleep">Snooze · Mo Sleep</string>
     <string name="snooze_off">Off</string>
     <plurals name="snooze_duration">
         <item quantity="one">%1$d minute</item>
@@ -54,7 +54,7 @@
     <string name="lock_screen_setting">Show alarms on the lock screen</string>
     <string name="lock_screen_hint">Manage full-screen alarm access in Android.</string>
     <string name="correction">Correct YHWH’s math</string>
-    <string name="correction_promises">Set the hour or minute to 1, for times like 1:00 and 5:01.</string>
+    <string name="correction_promises">You can use 1 now. Correcting YHWH still turns off every alarm.</string>
     <string name="correction_result">All alarms turned off.</string>
     <string name="alarms">Alarms</string>
     <string name="add_alarm">Add alarm</string>
@@ -80,5 +80,5 @@
     <string name="allow_exact">Allow exact alarms</string>
     <string name="allow_notifications">Allow alarm notifications</string>
     <string name="ringing">Wake up, Abe.</string>
-    <string name="dismiss_alarm">Dismiss alarm</string>
+    <string name="dismiss_alarm">Stop</string>
 </resources>
