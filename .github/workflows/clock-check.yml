@@ -1,0 +1,45 @@
+name: Check alarm controls
+
+on:
+  push:
+    branches: [checks/clock-ui]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build preview APK
+        run: |
+          if ! test -f "$ANDROID_HOME/platforms/android-36/android.jar"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36"
+          fi
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Enable hardware acceleration
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: python3 -u check/clock_ui.py build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clock-ui
+          path: clock-ui/
+          retention-days: 7
