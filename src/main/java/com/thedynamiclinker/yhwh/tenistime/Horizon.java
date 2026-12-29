@@ -8,10 +8,10 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
-import android.view.View;
+import android.widget.FrameLayout;
 
 /** A little valley at dawn. Draw at the view's actual resolution, including split screen. */
-final class Horizon extends View {
+final class Horizon extends FrameLayout {
     private final boolean blue;
     private final boolean centered;
     private final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -21,7 +21,7 @@ final class Horizon extends View {
         super(context);
         this.blue = blue;
         this.centered = centered;
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        setWillNotDraw(false);
     }
 
     private void fade(float top, float bottom, int... colors) {
